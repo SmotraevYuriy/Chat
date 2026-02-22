@@ -9,8 +9,10 @@ public class ClientHandler extends Thread {
     private final Socket socket;
     private PrintWriter out;
     private BufferedReader in;
+
     private String username;
     private InetAddress clientAddress;
+    private int fileReceivePort;
 
     public ClientHandler(Socket socket) {
         this.socket = socket;
@@ -18,6 +20,10 @@ public class ClientHandler extends Thread {
 
     public InetAddress getClientAddress() {
         return clientAddress;
+    }
+
+    public int getFileReceivePort() {
+        return fileReceivePort;
     }
 
     public String getUsername() {
@@ -32,6 +38,7 @@ public class ClientHandler extends Thread {
     @Override
     public void run() {
         try (Socket s = socket) {
+
             clientAddress = socket.getInetAddress();
 
             in = new BufferedReader(new InputStreamReader(s.getInputStream(), "UTF-8"));
@@ -43,6 +50,8 @@ public class ClientHandler extends Thread {
             out.println("You can type message or add a file.");
             out.println("To add a file type: /file YourFilePath");
             out.println("To exit type: /exit");
+
+            fileReceivePort = Integer.parseInt(in.readLine());
 
             ChatServer.addClient(this);
             ChatServer.sendHistory(out);

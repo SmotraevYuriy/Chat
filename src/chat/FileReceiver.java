@@ -22,13 +22,12 @@ public class FileReceiver extends Thread {
             String username = in.readUTF();
             String filename = in.readUTF();
             long size = in.readLong();
-
             byte[] data = in.readNBytes((int) size);
 
             for (ClientHandler c : clients) {
                 if (!c.getUsername().equals(username)) {
 
-                    try (Socket fs = new Socket(c.getClientAddress(), 9998);
+                    try (Socket fs = new Socket(c.getClientAddress(), c.getFileReceivePort());
                          DataOutputStream dos = new DataOutputStream(fs.getOutputStream())) {
 
                         dos.writeUTF(filename);

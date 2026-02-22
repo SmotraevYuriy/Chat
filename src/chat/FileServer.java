@@ -16,11 +16,11 @@ public class FileServer extends Thread {
 
     @Override
     public void run() {
-        try (ServerSocket serverSocket = new ServerSocket(FILE_PORT)) {
+        try (ServerSocket ss = new ServerSocket(FILE_PORT)) {
             System.out.println("File server started on port " + FILE_PORT);
 
             while (true) {
-                Socket socket = serverSocket.accept();
+                Socket socket = ss.accept();
                 new FileReceiver(socket, clients).start();
             }
 

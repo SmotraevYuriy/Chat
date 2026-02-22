@@ -19,9 +19,9 @@ public class ChatServer {
     public static void main(String[] args) {
         System.out.println("Chat server started on port " + PORT);
 
-        FileServer fileServer = new FileServer(clients);
-        fileServer.setDaemon(true);
-        fileServer.start();
+        FileServer fs = new FileServer(clients);
+        fs.setDaemon(true);
+        fs.start();
 
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
             while (true) {

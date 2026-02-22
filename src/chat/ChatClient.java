@@ -10,35 +10,22 @@ public class ChatClient {
     private static final String HOST = "localhost";
     private static final int PORT = 8888;
     private static final int FILE_PORT = 9999;
-    private static final int FILE_RECEIVE_PORT = 9998;
 
     public static void main(String[] args) {
 
-        new Thread(() -> {
-            try (ServerSocket ss = new ServerSocket(FILE_RECEIVE_PORT)) {
-                while (true) {
-                    Socket s = ss.accept();
-                    DataInputStream in = new DataInputStream(s.getInputStream());
+        int myFilePort;
+        ServerSocket fileServerSocket;
 
-                    String filename = in.readUTF();
-                    long size = in.readLong();
-                    byte[] data = in.readNBytes((int) size);
-
-                    File dir = new File("downloads");
-                    if (!dir.exists()) dir.mkdir();
-
-                    FileOutputStream fos = new FileOutputStream(new File(dir, filename));
-                    fos.write(data);
-                    fos.close();
-
-                    System.out.println("File saved: downloads/" + filename);
-                }
-            } catch (IOException e) {
-                System.out.println("File receive error: " + e.getMessage());
-            }
-        }).start();
+        try {
+            fileServerSocket = new ServerSocket(0);
+            myFilePort = fileServerSocket.getLocalPort();
+        } catch (IOException e) {
+            System.out.println("Cannot open file receive port: " + e.getMessage());
+            return;
+        }
 
         try (Socket socket = new Socket(HOST, PORT)) {
+
             BufferedReader in = new BufferedReader(
                     new InputStreamReader(socket.getInputStream(), "UTF-8"));
             PrintWriter out = new PrintWriter(
@@ -52,14 +39,41 @@ public class ChatClient {
                     while ((line = in.readLine()) != null) {
                         System.out.println(line);
                     }
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) {}
             });
             reader.setDaemon(true);
             reader.start();
 
             String username = scanner.nextLine();
             out.println(username);
+
+            out.println(myFilePort);
+
+            Thread fileReceiverThread = new Thread(() -> {
+                try {
+                    while (true) {
+                        Socket s = fileServerSocket.accept();
+                        DataInputStream dis = new DataInputStream(s.getInputStream());
+
+                        String filename = dis.readUTF();
+                        long size = dis.readLong();
+                        byte[] data = dis.readNBytes((int) size);
+
+                        File dir = new File("downloads");
+                        if (!dir.exists()) dir.mkdir();
+
+                        FileOutputStream fos = new FileOutputStream(new File(dir, filename));
+                        fos.write(data);
+                        fos.close();
+
+                        System.out.println("File saved: downloads/" + filename);
+                    }
+                } catch (IOException e) {
+                    System.out.println("File receive error: " + e.getMessage());
+                }
+            });
+            fileReceiverThread.setDaemon(true);
+            fileReceiverThread.start();
 
             while (true) {
                 String input = scanner.nextLine();
